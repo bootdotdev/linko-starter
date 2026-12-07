@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"io"
 	"log"
 	"os"
@@ -12,18 +13,31 @@ const (
 	BufSize      = 8192
 )
 
-func initializeLogger() (*log.Logger, error) {
+type closeFunc func() error
+
+func initializeLogger() (*log.Logger, closeFunc, error) {
 	w := io.Writer(os.Stderr)
 
-	filename := os.Getenv(LinkoLogFile)
+	var file *os.File
+	var bufWriter *bufio.Writer
 	var err error
+	filename := os.Getenv(LinkoLogFile)
 	if filename != "" {
-		var file *os.File
-		file, err = os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+		file, err = os.Create(filename)
 		if err == nil {
-			w = io.MultiWriter(w, bufio.NewWriterSize(file, BufSize))
+			bufWriter = bufio.NewWriterSize(file, BufSize)
+			w = io.MultiWriter(w, bufWriter)
 		}
 	}
 
-	return log.New(w, "", log.LstdFlags), err
+	cf := func() error {
+		var resErr error
+		if bufWriter != nil && file != nil {
+			bufErr := bufWriter.Flush()
+			closeErr := file.Close()
+			resErr = errors.Join(bufErr, closeErr)
+		}
+		return resErr
+	}
+	return log.New(w, "", log.LstdFlags), cf, err
 }

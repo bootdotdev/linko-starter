@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -24,7 +25,13 @@ func main() {
 }
 
 func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir string) int {
-	logger, err := initializeLogger()
+	logger, fileCloseFunc, err := initializeLogger()
+	defer func() {
+		closeErr := fileCloseFunc()
+		if closeErr != nil {
+			_, _ = fmt.Fprintln(os.Stderr, closeErr)
+		}
+	}()
 	if err != nil {
 		logger.Printf("Failed to initialize logger: %v", err)
 	}
