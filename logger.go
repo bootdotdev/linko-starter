@@ -1,12 +1,16 @@
 package main
 
 import (
+	"bufio"
 	"io"
 	"log"
 	"os"
 )
 
-const LinkoLogFile = "LINKO_LOG_FILE"
+const (
+	LinkoLogFile = "LINKO_LOG_FILE"
+	BufSize      = 8192
+)
 
 func initializeLogger() (*log.Logger, error) {
 	w := io.Writer(os.Stderr)
@@ -17,7 +21,7 @@ func initializeLogger() (*log.Logger, error) {
 		var file *os.File
 		file, err = os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 		if err == nil {
-			w = io.MultiWriter(w, file)
+			w = io.MultiWriter(w, bufio.NewWriterSize(file, BufSize))
 		}
 	}
 
