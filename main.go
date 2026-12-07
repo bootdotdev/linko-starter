@@ -24,7 +24,10 @@ func main() {
 }
 
 func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir string) int {
-	logger := initializeLogger()
+	logger, err := initializeLogger()
+	if err != nil {
+		logger.Printf("Failed to initialize logger: %v", err)
+	}
 
 	st, err := store.New(dataDir, logger)
 	if err != nil {

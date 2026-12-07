@@ -8,7 +8,7 @@ import (
 
 const LinkoLogFile = "LINKO_LOG_FILE"
 
-func initializeLogger() *log.Logger {
+func initializeLogger() (*log.Logger, error) {
 	w := io.Writer(os.Stderr)
 
 	filename := os.Getenv(LinkoLogFile)
@@ -21,10 +21,5 @@ func initializeLogger() *log.Logger {
 		}
 	}
 
-	logger := log.New(w, "", log.LstdFlags)
-	if err != nil {
-		logger.Printf("Failed to open file %s from env %s", filename, LinkoLogFile)
-	}
-
-	return logger
+	return log.New(w, "", log.LstdFlags), err
 }
