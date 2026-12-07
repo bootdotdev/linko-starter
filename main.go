@@ -41,15 +41,14 @@ func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir s
 	s := newServer(*st, httpPort, cancel, accessLogger)
 	var serverErr error
 	go func() {
-		logger.Printf("Linko is running on http://localhost:%d", httpPort)
 		serverErr = s.start()
-		logger.Printf("Linko is shutting down")
 	}()
 
 	<-ctx.Done()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
+	logger.Printf("Linko is shutting down")
 	if err := s.shutdown(shutdownCtx); err != nil {
 		logger.Printf("failed to shutdown server: %v", err)
 		return 1
