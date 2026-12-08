@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"io"
-	"log"
+	"log/slog"
 	"os"
 )
 
@@ -15,7 +15,7 @@ const (
 
 type closeFunc func() error
 
-func initializeLogger() (*log.Logger, closeFunc, error) {
+func initializeLogger() (*slog.Logger, closeFunc, error) {
 	w := io.Writer(os.Stderr)
 
 	var file *os.File
@@ -39,5 +39,5 @@ func initializeLogger() (*log.Logger, closeFunc, error) {
 		}
 		return resErr
 	}
-	return log.New(w, "", log.LstdFlags), cf, err
+	return slog.New(slog.NewTextHandler(os.Stderr, nil)), cf, err
 }
