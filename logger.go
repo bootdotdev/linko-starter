@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"errors"
-	"io"
 	"log/slog"
 	"os"
 )
@@ -16,28 +15,39 @@ const (
 type closeFunc func() error
 
 func initializeLogger() (*slog.Logger, closeFunc, error) {
-	w := io.Writer(os.Stderr)
+	debugHandler := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
+		Level: slog.LevelDebug,
+	})
 
+	var infoHandler slog.Handler
 	var file *os.File
 	var bufWriter *bufio.Writer
-	var err error
+	var fileCreationErr error
 	filename := os.Getenv(LinkoLogFile)
 	if filename != "" {
-		file, err = os.Create(filename)
-		if err == nil {
+		file, fileCreationErr = os.Create(filename)
+		if fileCreationErr == nil {
 			bufWriter = bufio.NewWriterSize(file, BufSize)
-			w = io.MultiWriter(w, bufWriter)
+			infoHandler = slog.NewTextHandler(bufWriter, &slog.HandlerOptions{
+				Level: slog.LevelInfo,
+			})
 		}
 	}
 
 	cf := func() error {
-		var resErr error
+		var err error
 		if bufWriter != nil && file != nil {
 			bufErr := bufWriter.Flush()
 			closeErr := file.Close()
-			resErr = errors.Join(bufErr, closeErr)
+			err = errors.Join(bufErr, closeErr)
 		}
-		return resErr
+		return err
 	}
-	return slog.New(slog.NewTextHandler(os.Stderr, nil)), cf, err
+
+	handler := slog.Handler(debugHandler)
+	if infoHandler != nil {
+		handler = slog.NewMultiHandler(debugHandler, infoHandler)
+	}
+
+	return slog.New(handler), cf, fileCreationErr
 }

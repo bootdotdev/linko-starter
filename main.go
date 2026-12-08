@@ -33,12 +33,12 @@ func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir s
 		}
 	}()
 	if err != nil {
-		logger.Info("Failed to initialize logger:", err)
+		logger.Error("Failed to initialize logger:", err)
 	}
 
 	st, err := store.New(dataDir, logger)
 	if err != nil {
-		logger.Info("failed to create store:", err)
+		logger.Error("failed to create store:", err)
 		return 1
 	}
 
@@ -52,13 +52,13 @@ func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir s
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	logger.Info("Linko is shutting down")
+	logger.Debug("Linko is shutting down")
 	if err := s.shutdown(shutdownCtx); err != nil {
-		logger.Info("failed to shutdown server:", err)
+		logger.Error("failed to shutdown server:", err)
 		return 1
 	}
 	if serverErr != nil {
-		logger.Info("server error:", serverErr)
+		logger.Error("server error:", serverErr)
 		return 1
 	}
 	return 0
