@@ -11,7 +11,7 @@ func requestLogger(logger *slog.Logger) func(handler http.Handler) http.Handler 
 			next.ServeHTTP(w, r)
 			logger.Info("Served request",
 				"method", r.Method,
-				"path", r.URL,
+				"path", r.URL.Path,
 				"client_ip", r.RemoteAddr,
 			)
 		})
