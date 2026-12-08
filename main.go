@@ -25,29 +25,40 @@ func main() {
 }
 
 func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir string) int {
-	st, err := store.New(dataDir)
+	logger, fileCloseFunc, err := initializeLogger()
+	defer func() {
+		closeErr := fileCloseFunc()
+		if closeErr != nil {
+			_, _ = fmt.Fprintln(os.Stderr, closeErr)
+		}
+	}()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "failed to create store: %v\n", err)
+		logger.Printf("Failed to initialize logger: %v", err)
+	}
+
+	st, err := store.New(dataDir, logger)
+	if err != nil {
+		logger.Printf("failed to create store: %v", err)
 		return 1
 	}
-	s := newServer(*st, httpPort, cancel)
+
+	s := newServer(*st, httpPort, cancel, logger)
 	var serverErr error
 	go func() {
-		fmt.Printf("Linko is running on http://localhost:%d\n", httpPort)
 		serverErr = s.start()
-		fmt.Printf("Linko is shutting down\n")
 	}()
 
 	<-ctx.Done()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
+	logger.Printf("Linko is shutting down")
 	if err := s.shutdown(shutdownCtx); err != nil {
-		fmt.Fprintf(os.Stderr, "failed to shutdown server: %v\n", err)
+		logger.Printf("failed to shutdown server: %v", err)
 		return 1
 	}
 	if serverErr != nil {
-		fmt.Fprintf(os.Stderr, "server error: %v\n", serverErr)
+		logger.Printf("server error: %v", serverErr)
 		return 1
 	}
 	return 0
