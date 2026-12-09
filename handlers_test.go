@@ -34,7 +34,10 @@ func Test_requestLogger(t *testing.T) {
 
 	// replace the .Skip() call with two checks to verify the log string and status code here
 	// If either doesn't match, use t.Errorf to report the failure with a helpful message.
-	if logBuffer.String() != expectedLogString || rr.Code != expectedStatusCode {
-		t.Errorf("req failled")
+	if logBuffer.String() != expectedLogString {
+		t.Errorf("log string mismatch.\nWant:\n%v\nGot:\n%v\n", expectedLogString, logBuffer.String())
+	}
+	if rr.Code != expectedStatusCode {
+		t.Errorf("status code mismatch.\nWant:\n%v\nGot:\n%v\n", expectedStatusCode, rr.Code)
 	}
 }
